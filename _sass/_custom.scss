@@ -2,3 +2,85 @@
     Put your custom SCSS here! 
     This allows you to override any CollectionBuilder or Bootstrap CSS without modifying the base theme files directly.
 */
+
+/* Medieval manuscript look over Bootstrap; colours match config-theme-colors.csv */
+$ink: #2b1d0e;
+$vellum: #efe0bb;
+$leaf: #f8efd6;
+$oxblood: #7a1f1f;
+$gold: #a9781f;
+$display: "UnifrakturMaguntia", "IM Fell English", serif;
+$caps: "Cinzel", "IM Fell English", serif;
+
+:root {
+    --bs-body-bg: #{$vellum};
+    --bs-body-color: #{$ink};
+    --bs-border-color: #{$gold};
+    --bs-border-radius: 2px;
+    --bs-border-radius-sm: 1px;
+    --bs-border-radius-lg: 3px;
+    --bs-link-color-rgb: 122, 31, 31;
+    --bs-link-hover-color-rgb: 43, 29, 14;
+}
+body {
+    background: $vellum radial-gradient(ellipse at center, $leaf 0%, $vellum 60%, #dcc58f 100%) fixed;
+    font-kerning: normal;
+    font-variant-ligatures: common-ligatures discretionary-ligatures;
+    font-variant-numeric: oldstyle-nums;
+}
+
+/* typography */
+h1, h2, .display-1, .display-2, .display-3, .display-4, .display-5, .display-6 {
+    font-family: $display;
+    font-weight: 400;
+    color: $oxblood;
+}
+h3, h4, h5, h6, .h5, .card-title, .card-header {
+    font-family: $caps;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+}
+.navbar, .btn, .dropdown-menu, th, .form-select {
+    font-family: $caps;
+    letter-spacing: 0.04em;
+}
+.text-white h1, .text-white h2, .bg-dark h1, .bg-dark h2 { color: $leaf; }
+
+/* rules, frames and panels */
+hr { border: 0; border-top: 4px double $gold; opacity: 1; }
+.navbar { border-bottom: 5px double $gold; }
+.navbar-brand { font-family: $display; font-size: 1.6rem; }
+.card, .modal-content, .dropdown-menu {
+    --bs-card-bg: #{$leaf};
+    --bs-card-cap-bg: #{$vellum};
+    background-color: $leaf;
+    border: 1px solid $gold;
+    box-shadow: inset 0 0 0 3px $leaf, inset 0 0 0 4px rgba($gold, 0.6), 0 2px 6px rgba($ink, 0.2);
+}
+.card-img-top, .img-thumbnail { border: 1px solid $gold; background-color: $leaf; }
+.btn { border-width: 1px; }
+.btn:not(.btn-link):not(.btn-close) { box-shadow: inset 0 0 0 1px rgba($gold, 0.7); }
+.form-control, .form-select, .input-group-text {
+    background-color: $leaf;
+    border-color: $gold;
+    color: $ink;
+}
+.form-control:focus, .form-select:focus, .btn:focus-visible {
+    background-color: $leaf;
+    border-color: $oxblood;
+    box-shadow: 0 0 0 0.25rem rgba($oxblood, 0.3);
+}
+.table {
+    --bs-table-bg: #{$leaf};
+    --bs-table-striped-bg: #{$vellum};
+    --bs-table-color: #{$ink};
+    --bs-table-striped-color: #{$ink};
+}
+.bg-dark, footer .bg-black, .bg-black { background-color: #2a1a0d !important; }
+#skip-to-content a { background: $oxblood; }
+.breadcrumb {
+    --bs-breadcrumb-bg: #{$leaf};
+    background-color: $leaf !important;
+    border: 1px solid $gold;
+}
+.form-control::placeholder { color: rgba($ink, 0.65); }
