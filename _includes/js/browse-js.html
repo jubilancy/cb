@@ -37,6 +37,20 @@ var items = [
 // Valid field names for URL-based searches
 const validFields = [{% for f in fields %}"{{ f.field }}",{% endfor %}"title","display_template"];
 
+{% include js/filter-url.js %}
+
+// Set on the generated /browse/<field>/<value> pages
+const pageFilter = {{ page.filter | default: "" | jsonify }};
+const browseUrl = {{ "/browse" | relative_url | jsonify }};
+
+// The active text or facet filter: an old-style #hash, then ?filter=, then the page's own
+function currentFilter() {
+    const hash = decodeURIComponent(location.hash.substr(1));
+    if (hash && hash !== 'maincontent') return hash;
+    return new URLSearchParams(location.search).get('filter') || pageFilter;
+}
+function hasAdvanced() { return new URLSearchParams(location.search).has('f0'); }
+
 // Date field names - add your date fields here
 const dateFields = ['date', 'created', 'published', 'modified', 'issued', 'date_created', 'date_published'];
 
@@ -54,7 +68,7 @@ var loadingIcon, filterTextBox, browseItemsDiv;
  */
 function makeCard(obj) {
     const placeholder = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 3 2'%3E%3C/svg%3E";
-    const itemHref = `{{ '/items/' | relative_url }}${ obj.parent ? obj.parent + ".html#" + obj.id : obj.id + ".html"}`;
+    const itemHref = `{{ '/items/' | relative_url }}${ obj.parent ? obj.parent + "#" + obj.id : obj.id}`;
     
     let card = '<div class="item col-lg-4 col-md-6 mb-2"><div class="card">';
     
@@ -81,7 +95,7 @@ function makeCard(obj) {
         const btns = obj[{{ f.field | jsonify }}].split(";");
         btns.forEach(btn => {
             if(btn.trim()) {
-                card += `<a class="btn btn-sm btn-secondary m-1 text-wrap" href="{{ page.url | relative_url }}#{{ f.field }}:${encodeURIComponent(btn.trim())}">${btn.trim()}</a>`;
+                card += `<a class="btn btn-sm btn-secondary m-1 text-wrap" href="${filterUrl('{{ f.field }}', btn.trim())}">${btn.trim()}</a>`;
             }
         });
         {% else %}
@@ -95,7 +109,7 @@ function makeCard(obj) {
     // Media type badge
     if(obj.display_template) {
         const mediaIcon = getIcon(obj.display_template, obj.format, "hidden");
-        card += `<p class="card-text"><small><a class="btn btn-sm btn-outline-secondary" href="{{ page.url | relative_url }}#display_template:${encodeURIComponent(obj.display_template)}">${obj.display_template.toUpperCase().replace("_"," ")} ${mediaIcon}</a></small></p>`;
+        card += `<p class="card-text"><small><a class="btn btn-sm btn-outline-secondary" href="${filterUrl('display_template', obj.display_template)}">${obj.display_template.toUpperCase().replace("_"," ")} ${mediaIcon}</a></small></p>`;
     }
     
     card += `<hr><a href="${itemHref}" class="btn btn-sm btn-light" title="link to ${obj.title}">View Full Record</a></div></div></div>`;
@@ -438,11 +452,12 @@ function submitFilter() {
         if (endDate) params.set('end0', endDate);
         params.set('v0', `${startDate || ''} - ${endDate || ''}`.trim().replace(/^-\s*|-\s*$/g, ''));
         
-        window.location = window.location.pathname + "?" + params.toString();
+        window.location = browseUrl + "?" + params.toString();
     } else {
-        // Use hash for text searches
-        const hash = field === "all" ? query : `${field}:${query}`;
-        window.location.hash = encodeURIComponent(hash);
+        const filter = field === "all" ? query : `${field}:${query}`;
+        if (!query) { window.location = browseUrl; return false; }
+        window.history.pushState({}, '', browseUrl + '?filter=' + encodeURIComponent(filter));
+        handleHashChange();
     }
     return false;
 }
@@ -456,8 +471,8 @@ function resetFilter() {
     {% unless site.data.theme.faceted-search == false %}document.querySelector("#fieldSelect").value = "all";{% endunless%}
     
     // Clear URL completely
-    if (window.location.hash || window.location.search) {
-        window.location = window.location.pathname;
+    if (currentFilter() || window.location.search) {
+        window.location = browseUrl;
         return false;
     }
     
@@ -480,19 +495,12 @@ function resetFilter() {
 /**
  * Handle hash-based searches (simple searches and facet links)
  */
-function handleHashChange() {
-    const hash = decodeURIComponent(location.hash.substr(1));
-    
+function handleHashChange(event) {
     // ignore back to top hash
-    if (hash == 'maincontent') return;
+    if (event && location.hash == '#maincontent') return;
     // Don't interfere with parameter-based searches
-    if (!hash && window.location.search) return;
-    
-    // Clear parameters if using hash
-    if (hash && window.location.search) {
-        window.location = window.location.pathname + "#" + hash;
-        return;
-    }
+    if (hasAdvanced()) return;
+    const hash = currentFilter();
     
     // No hash - show all items
     if (!hash) {
@@ -653,7 +661,7 @@ function submitAdvancedSearch(event) {
     const activeSort = document.querySelector(".browse-sort-item.active");
     if (activeSort) params.set('sort', activeSort.dataset.filter);
     
-    window.location = window.location.pathname + "?" + params.toString();
+    window.location = browseUrl + "?" + params.toString();
     
     // Close modal
     try {
@@ -718,7 +726,7 @@ function displayActiveFilters(searchCriteria) {
         `;
         
         button.addEventListener('click', () => {
-            if (window.location.hash && !window.location.search) {
+            if (currentFilter() && !hasAdvanced()) {
                 resetFilter();
             } else {
                 removeActiveFilter(index);
@@ -751,7 +759,7 @@ function displayActiveFilters(searchCriteria) {
  * Remove a specific active filter by rebuilding URL without it
  */
 function removeActiveFilter(filterIndex) {
-    if (window.location.hash && !window.location.search) {
+    if (currentFilter() && !hasAdvanced()) {
         resetFilter();
         return;
     }
@@ -781,7 +789,7 @@ function removeActiveFilter(filterIndex) {
     if (newIndex === 0) {
         resetFilter();
     } else {
-        window.location = window.location.pathname + '?' + newParams.toString();
+        window.location = browseUrl + '?' + newParams.toString();
     }
 }
 
@@ -859,7 +867,7 @@ window.addEventListener('load', function() {
     }
     
     // Handle advanced search parameters
-    if (urlParams.toString()) {
+    if (hasAdvanced()) {
         const searchRows = document.getElementById('searchRows');
         if (searchRows) searchRows.innerHTML = '';
         
@@ -886,7 +894,7 @@ window.addEventListener('load', function() {
         advancedFilterItems(items, searchCriteria);
     }
     // Handle hash-based search
-    else if (window.location.hash) {
+    else if (currentFilter()) {
         handleHashChange();
     }
     // Default: show all items
@@ -909,6 +917,7 @@ window.addEventListener('load', function() {
 function setupEventHandlers() {
     // Hash change handler
     window.addEventListener("hashchange", handleHashChange);
+    window.addEventListener("popstate", handleHashChange);
     
     // Form submission handlers
     document.getElementById('browseFilter').addEventListener('submit', e => {
@@ -978,7 +987,7 @@ function setupEventHandlers() {
             // Handle current search state
             const urlParams = new URLSearchParams(window.location.search);
             
-            if (urlParams.toString()) {
+            if (hasAdvanced()) {
                 // Advanced search active - update URL with sort parameter
                 const searchCriteria = [];
                 let index = 0;
@@ -1005,7 +1014,7 @@ function setupEventHandlers() {
                 });
                 newParams.set('sort', field);
                 
-                window.history.pushState({}, '', window.location.pathname + '?' + newParams.toString());
+                window.history.pushState({}, '', browseUrl + '?' + newParams.toString());
                 advancedFilterItems(items, searchCriteria);
             } else {
                 // Basic search - apply sort and current filter
@@ -1024,8 +1033,8 @@ function setupEventHandlers() {
     if (advancedSearchModal) {
         advancedSearchModal.addEventListener('show.bs.modal', function() {
             // Reflect hash-based search in modal
-            if (window.location.hash && !window.location.search) {
-                const hash = decodeURIComponent(location.hash.substr(1));
+            if (currentFilter() && !hasAdvanced()) {
+                const hash = currentFilter();
                 if (!hash) return;
                 
                 let field = 'all';
