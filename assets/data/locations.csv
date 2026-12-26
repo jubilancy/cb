@@ -13,6 +13,6 @@
 {%- endfor -%}
 {%- assign uniqPlaces = places | downcase | split: ";" | array_count_uniq -%}
 location,count,link
-{% for s in uniqPlaces %}"{{ s[0] }}",{{ s[1] }},"{{ s[0] | url_param_escape | prepend: '/browse.html#' | absolute_url }}"
+{% for s in uniqPlaces %}"{{ s[0] }}",{{ s[1] }},"{{ s[0] | browse_path: site.data.theme.locations-fields | absolute_url }}"
 {% endfor %}
 {%- endif -%}

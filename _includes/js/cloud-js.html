@@ -38,6 +38,7 @@
     {% endif %}
 
     function mapSize(x) { return Math.round(x * 9 / countMax + 1); }
+    {% include js/filter-url.js %}
     /* create cloud */
     function makeGrid(array) {
         var i, size;
@@ -45,7 +46,7 @@
         {% if include.shuffle == true %}shuffle(array);{% endif %}
         for (let i = 0; i < array.length; i++) {
             size = mapSize(array[i][1]);
-            items += '<a class="btn btn-{{ include.button | default: "outline-primary" }} m-2 tagcloud' + size + '" href="{{ "/browse.html" | relative_url }}#' + array[i][2] + ':' + encodeURIComponent(array[i][0]) + '" >' + array[i][0] + '</a>';
+            items += '<a class="btn btn-{{ include.button | default: "outline-primary" }} m-2 tagcloud' + size + '" href="' + filterUrl(array[i][2], array[i][0]) + '" >' + array[i][0] + '</a>';
         }
         cloud.innerHTML = items;
     }
